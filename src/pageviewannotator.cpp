@@ -430,12 +430,12 @@ public:
             ann->setFontSize(0);
 #endif
         } else {
-            ann->setLeftText(QString());
-            ann->setText(QString());
+            ann->setLeftText(QStringLiteral(" "));
+            ann->setText(QStringLiteral(" "));
             ann->setImagePath(m_signingInformation->backgroundImagePath);
-            ann->setLeftFontSize(0.001);
-            ann->setFontSize(0.001);
-            ann->style().setColor(QColor(0, 0, 0, 0));
+            ann->setLeftFontSize(0);
+            ann->setFontSize(0);
+            ann->style().setColor(Qt::transparent);
             ann->style().setWidth(0);
         }
 

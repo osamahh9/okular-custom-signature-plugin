@@ -1508,8 +1508,10 @@ void PDFGenerator::okularToPoppler(const Okular::NewSignatureData &oData, Popple
         pData->setCertNickname(oData.certNickname());
         pData->setPassword(oData.password());
         pData->setPage(oData.page());
-        pData->setSignatureText(QString());
-        pData->setSignatureLeftText(QString());
+        pData->setSignatureText(QStringLiteral(" "));
+        pData->setSignatureLeftText(QStringLiteral(" "));
+        pData->setFontSize(oData.fontSize());
+        pData->setLeftFontSize(oData.leftFontSize());
         const Okular::NormalizedRect bRect = oData.boundingRectangle();
         pData->setBoundingRectangle({bRect.left, bRect.top, bRect.width(), bRect.height()});
         pData->setFontColor(QColor(0, 0, 0, 0));
@@ -2237,7 +2239,15 @@ std::pair<Okular::SigningResult, QString> PDFGenerator::sign(const Okular::NewSi
             bool success = scaled.save(timg->fileName(), "png");
             if (success) {
                 pData.setImagePath(timg->fileName());
-                pData.setBackgroundColor(Qt::white);
+                
+                KSharedConfig::Ptr config = KSharedConfig::openConfig();
+                KConfigGroup group = config->group(QStringLiteral("CustomSignature"));
+                QString modeStr = group.readEntry(QStringLiteral("Mode"), QStringLiteral("image_only")).toLower();
+                if (modeStr == QStringLiteral("standard")) {
+                    pData.setBackgroundColor(Qt::white);
+                } else {
+                    pData.setBackgroundColor(QColor(0, 0, 0, 0));
+                }
             }
         }
     }
