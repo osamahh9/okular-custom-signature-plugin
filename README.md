@@ -55,7 +55,7 @@ Executes the 100% untouched, upstream KDE Okular code path. Identical to stock b
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/your-username/okular-custom-signature-plugin.git
+git clone https://github.com/osamahh9/okular-custom-signature-plugin.git
 cd okular-custom-signature-plugin
 
 # 2. Build the PDF generator plugin
