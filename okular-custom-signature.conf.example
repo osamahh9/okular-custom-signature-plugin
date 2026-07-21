@@ -1,0 +1,16 @@
+[Signature]
+# Appearance Mode Options:
+#   image_only        : Hide text overlay completely when an image is selected (100% clean handwritten look)
+#   image_and_subtext  : Show image with custom text/formatting
+#   text_only         : Standard text signing (no image)
+Mode=image_only
+
+# Font Options (applicable when Mode=image_and_subtext or text_only)
+FontColor=#000000
+FontSize=9
+DateFormat=yyyy-MM-dd hh:mm:ss
+
+# Custom Text Template
+# Available Placeholders: %NAME%, %DATE%, %REASON%, %LOCATION%
+# Leave empty to use default "Signed by: %NAME%\n\nDate: %DATE%"
+CustomText=
