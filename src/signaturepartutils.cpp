@@ -34,8 +34,6 @@
 #include <QPushButton>
 #include <QStandardItemModel>
 #include <QVBoxLayout>
-#include <QSettings>
-#include <QDir>
 
 #include "ui_selectcertificatedialog.h"
 #include <KConfigGroup>
@@ -251,17 +249,17 @@ std::optional<SigningInformation> getCertificateAndPasswordForSigning(PageView *
         config->group(ConfigGroup()).writeEntry(ConfigLastReason(), dialog.ui->reasonInput->text());
         config->group(ConfigGroup()).writeEntry(ConfigLastLocation(), dialog.ui->locationInput->text());
 
-        const QString configPath = QDir::homePath() + QStringLiteral("/.config/okular-custom-signature.conf");
-        QSettings customSettings(configPath, QSettings::IniFormat);
+        KConfigGroup customGroup = config->group(QStringLiteral("CustomSignature"));
         int comboIdx = dialog.ui->signatureTypeCombo->currentIndex();
         if (comboIdx == 0) {
-            customSettings.setValue(QStringLiteral("Signature/Mode"), QStringLiteral("image_only"));
+            customGroup.writeEntry(QStringLiteral("Mode"), QStringLiteral("image_only"));
         } else if (comboIdx == 1) {
-            customSettings.setValue(QStringLiteral("Signature/Mode"), QStringLiteral("image_and_text"));
+            customGroup.writeEntry(QStringLiteral("Mode"), QStringLiteral("image_and_text"));
         } else {
-            customSettings.setValue(QStringLiteral("Signature/Mode"), QStringLiteral("standard"));
+            customGroup.writeEntry(QStringLiteral("Mode"), QStringLiteral("standard"));
         }
-        customSettings.sync();
+        customGroup.writeEntry(QStringLiteral("SignerName"), cert.subjectInfo(Okular::CertificateInfo::CommonNameOrEmail, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable));
+        customGroup.sync();
 
         return SigningInformation {std::make_unique<Okular::CertificateInfo>(std::move(cert)), password, documentPassword, dialog.ui->reasonInput->text(), dialog.ui->locationInput->text(), backGroundImage};
     }
@@ -347,9 +345,9 @@ SelectCertificateDialog::SelectCertificateDialog(QWidget *parent)
 {
     ui->setupUi(this);
 
-    const QString configPath = QDir::homePath() + QStringLiteral("/.config/okular-custom-signature.conf");
-    QSettings customSettings(configPath, QSettings::IniFormat);
-    const QString mode = customSettings.value(QStringLiteral("Signature/Mode"), QStringLiteral("image_only")).toString().toLower();
+    KSharedConfig::Ptr config = KSharedConfig::openConfig();
+    KConfigGroup customGroup = config->group(QStringLiteral("CustomSignature"));
+    QString mode = customGroup.readEntry(QStringLiteral("Mode"), QStringLiteral("image_only")).toLower();
     if (mode == QStringLiteral("image_only")) {
         ui->signatureTypeCombo->setCurrentIndex(0);
     } else if (mode == QStringLiteral("image_and_text")) {

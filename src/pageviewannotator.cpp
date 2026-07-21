@@ -404,9 +404,9 @@ public:
         Okular::SignatureAnnotation *ann = new Okular::SignatureAnnotation();
         ann->setFlags(ann->flags() | Okular::Annotation::FixedRotation);
 
-        const QString nameToShow = m_signingInformation->certificate->subjectInfo(Okular::CertificateInfo::CommonNameOrEmail, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable);
-        const QString datetime = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss t"));
-        const QString signatureText = i18n("Signed by: %1\n\nDate: %2", nameToShow, datetime);
+        KSharedConfig::Ptr config = KSharedConfig::openConfig();
+        KConfigGroup customGroup = config->group(QStringLiteral("CustomSignature"));
+        QString mode = customGroup.readEntry(QStringLiteral("Mode"), QStringLiteral("image_only")).toLower();
 
         m_creationCompleted = false;
         clicked = false;
@@ -415,15 +415,29 @@ public:
             return QList<Okular::Annotation *>();
         }
 
-        ann->setLeftText(nameToShow);
-        ann->setText(signatureText);
-        ann->setImagePath(m_signingInformation->backgroundImagePath);
+        if (mode == QStringLiteral("standard")) {
+            const QString nameToShow = m_signingInformation->certificate->subjectInfo(Okular::CertificateInfo::CommonNameOrEmail, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable);
+            const QString datetime = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss t"));
+            const QString signatureText = i18n("Signed by: %1\n\nDate: %2", nameToShow, datetime);
+
+            ann->setLeftText(nameToShow);
+            ann->setText(signatureText);
+            ann->setImagePath(m_signingInformation->backgroundImagePath);
 
 #if HAVE_AUTOMATIC_SIGNATURE_FONT_SIZE
-        // 0 means "Chose an appropriate size"
-        ann->setLeftFontSize(0);
-        ann->setFontSize(0);
+            // 0 means "Chose an appropriate size"
+            ann->setLeftFontSize(0);
+            ann->setFontSize(0);
 #endif
+        } else {
+            ann->setLeftText(QString());
+            ann->setText(QString());
+            ann->setImagePath(m_signingInformation->backgroundImagePath);
+            ann->setLeftFontSize(0.001);
+            ann->setFontSize(0.001);
+            ann->style().setColor(QColor(0, 0, 0, 0));
+            ann->style().setWidth(0);
+        }
 
         // set the bounding rectangle, and make sure that the newly created
         // annotation lies within the page by translating it if necessary

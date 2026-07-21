@@ -37,6 +37,8 @@
 #include <KAboutData>
 #include <KConfigDialog>
 #include <KLocalizedString>
+#include <KSharedConfig>
+#include <KConfigGroup>
 
 #include <core/action.h>
 #include <core/annotations.h>
@@ -1481,22 +1483,44 @@ QByteArray PDFGenerator::requestFontData(const Okular::FontInfo &font)
 
 void PDFGenerator::okularToPoppler(const Okular::NewSignatureData &oData, Poppler::PDFConverter::NewSignatureData *pData)
 {
-    pData->setCertNickname(oData.certNickname());
-    pData->setPassword(oData.password());
-    pData->setPage(oData.page());
-    const QString datetime = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss t"));
-    pData->setSignatureText(i18n("Signed by: %1\n\nDate: %2", oData.certSubjectCommonName(), datetime));
-    pData->setSignatureLeftText(oData.certSubjectCommonName());
-    pData->setFontSize(oData.fontSize());
-    pData->setLeftFontSize(oData.leftFontSize());
-    const Okular::NormalizedRect bRect = oData.boundingRectangle();
-    pData->setBoundingRectangle({bRect.left, bRect.top, bRect.width(), bRect.height()});
-    pData->setFontColor(Qt::black);
-    pData->setBorderColor(Qt::black);
-    pData->setReason(oData.reason());
-    pData->setLocation(oData.location());
-    pData->setDocumentOwnerPassword(oData.documentPassword().toLatin1());
-    pData->setDocumentUserPassword(oData.documentPassword().toLatin1());
+    KSharedConfig::Ptr config = KSharedConfig::openConfig();
+    KConfigGroup group = config->group(QStringLiteral("CustomSignature"));
+    QString modeStr = group.readEntry(QStringLiteral("Mode"), QStringLiteral("image_only")).toLower();
+
+    if (modeStr == QStringLiteral("standard")) {
+        pData->setCertNickname(oData.certNickname());
+        pData->setPassword(oData.password());
+        pData->setPage(oData.page());
+        const QString datetime = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss t"));
+        pData->setSignatureText(i18n("Signed by: %1\n\nDate: %2", oData.certSubjectCommonName(), datetime));
+        pData->setSignatureLeftText(oData.certSubjectCommonName());
+        pData->setFontSize(oData.fontSize());
+        pData->setLeftFontSize(oData.leftFontSize());
+        const Okular::NormalizedRect bRect = oData.boundingRectangle();
+        pData->setBoundingRectangle({bRect.left, bRect.top, bRect.width(), bRect.height()});
+        pData->setFontColor(Qt::black);
+        pData->setBorderColor(Qt::black);
+        pData->setReason(oData.reason());
+        pData->setLocation(oData.location());
+        pData->setDocumentOwnerPassword(oData.documentPassword().toLatin1());
+        pData->setDocumentUserPassword(oData.documentPassword().toLatin1());
+    } else {
+        pData->setCertNickname(oData.certNickname());
+        pData->setPassword(oData.password());
+        pData->setPage(oData.page());
+        pData->setSignatureText(QString());
+        pData->setSignatureLeftText(QString());
+        const Okular::NormalizedRect bRect = oData.boundingRectangle();
+        pData->setBoundingRectangle({bRect.left, bRect.top, bRect.width(), bRect.height()});
+        pData->setFontColor(QColor(0, 0, 0, 0));
+        pData->setBorderColor(QColor(0, 0, 0, 0));
+        pData->setBackgroundColor(QColor(0, 0, 0, 0));
+        pData->setBorderWidth(0);
+        pData->setReason(oData.reason());
+        pData->setLocation(oData.location());
+        pData->setDocumentOwnerPassword(oData.documentPassword().toLatin1());
+        pData->setDocumentUserPassword(oData.documentPassword().toLatin1());
+    }
 }
 
 #define DUMMY_QPRINTER_COPY
