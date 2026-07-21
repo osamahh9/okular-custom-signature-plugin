@@ -2,45 +2,52 @@
 
 A complete plugin and UI extension suite for **KDE Okular 6** (Qt6 / KF6) that gives you full control over the visual presentation of PDF digital signatures — both while editing on the canvas and in the final saved PDF document.
 
-By default, stock Okular forces a hardcoded gray background box with a solid border and text overlay on every signature, even when you provide a clean handwritten image. This suite removes all of that, giving you three precisely controlled signature modes.
+By default, stock Okular forces a hardcoded gray background box with a solid border and text overlay on every signature, even when you provide a clean handwritten image. This suite removes all of that, giving you three precisely controlled signature modes — selectable directly from the signing dialog.
 
 ---
 
-## ✨ The Problem with Stock Okular
+## 🔄 Before & After
 
-| Stock Okular (Default) |
-|---|
-| ![Stock Okular Default](docs/stock_default.jpg) |
-| Gray background, solid black border, and text overlaid on top of your handwritten image. Not professional looking. |
+The suite adds a **Signature Style** dropdown directly to Okular's signing dialog:
+
+| Before (Stock Okular) | After (This Plugin) |
+|---|---|
+| ![Before](docs/before.png) | ![After](docs/after.png) |
+| No style control. Single fixed appearance. | Choose between 3 signature styles before signing. |
 
 ---
 
 ## 🌟 The Three Signature Modes
 
-### Mode 1: Image Only (`image_only`) — *Default*
+### ❌ Stock Okular (No Plugin)
 
-| Result |
-|---|
-| ![Mode 1 - Image Only](docs/mode1_image_only.jpg) |
-| Clean transparent background, zero border, zero text overlay. Your handwritten signature image appears as if physically signed — while remaining cryptographically secured. |
+![Stock](docs/stock.png)
 
----
-
-### Mode 2: Image + Text (`image_and_text`)
-
-| Result |
-|---|
-| ![Mode 2 - Image and Text](docs/mode2_image_and_text.jpg) |
-| Signature image occupies the top portion, with auto-fitting "Signed by" and "Date" text cleanly rendered below. No gray box, no border. |
+Gray background, solid black border, and certificate name text overlaid on top of your handwritten image. The signature box is cluttered and reveals certificate metadata visually.
 
 ---
 
-### Mode 3: Upstream Standard (`standard`)
+### ✅ Mode 1: Image Only (`image_only`) — *Default*
 
-| Result |
-|---|
-| ![Mode 3 - Standard](docs/mode3_standard.jpg) |
-| Executes the 100% untouched, upstream KDE Okular code path. Identical to stock behavior. Useful if you want the plugin installed but need factory behavior for a specific document. |
+![Mode 1](docs/mode_1.png)
+
+Clean transparent background, zero border, zero text overlay. Your handwritten signature appears as if physically hand-signed on the page — while remaining fully cryptographically secured.
+
+---
+
+### ✅ Mode 2: Image + Text (`image_and_text`)
+
+![Mode 2](docs/mode_2.png)
+
+Signature image in the upper portion, with auto-fitting "Signed by" name and "Date" text rendered cleanly below. No gray box, no border.
+
+---
+
+### ⚙️ Mode 3: Upstream Factory Standard (`standard`)
+
+![Mode 3](docs/mode_3.png)
+
+Executes the 100% untouched, upstream KDE Okular code path. Identical to stock behavior. Useful when you need guaranteed parity with the upstream Okular implementation.
 
 ---
 
@@ -61,24 +68,23 @@ mkdir -p build && cd build && cmake .. && make -j$(nproc) && cd ..
 sudo ./install.sh
 ```
 
-Then open Okular and sign a PDF — Mode 1 is active by default.
+Then open Okular, sign a PDF, and choose your style from the **Signature Style** dropdown. Mode 1 is active by default.
 
 ---
 
 ## ⚙️ Configuration
 
-Edit `~/.config/okular-custom-signature.conf`:
+The active mode is also controllable via `~/.config/okular-custom-signature.conf`:
 
 ```ini
 [CustomSignature]
 # Options: image_only | image_and_text | standard
 Mode=image_only
 
-# Used in Mode 2 for the "Signed by:" text (optional, falls back to certificate CN)
+# Used in Mode 2 for the "Signed by:" text
+# (optional — falls back to the certificate Common Name)
 SignerName=Your Full Name Here
 ```
-
-Changes take effect the next time you start a signing operation. No Okular restart needed.
 
 ---
 
@@ -125,30 +131,30 @@ For developers who want to refine or extend the plugin:
 
 | File | Responsibility |
 |---|---|
-| `src/imagescaling.cpp` | `SignatureAppearanceBuilder` — deterministic rendering of the 3 modes into a `QImage`. |
+| `src/imagescaling.cpp` | `SignatureAppearanceBuilder` — deterministic rendering of all 3 modes into a `QImage`. |
 | `src/generator_pdf.cpp` | `PDFGenerator::okularToPoppler()` — bridges Okular signature metadata into Poppler's `NewSignatureData` struct for PDF serialization. |
 | `src/annots.cpp` | Low-level Okular→Poppler annotation conversion. Kept **100% upstream** — no custom branching. |
 | `src/pageviewannotator.cpp` | Canvas rendering during GUI signature creation. Handles `Qt::transparent` overlays and font size initialization. |
-| `src/signaturepartutils.cpp` | Signature dialog UI with the 3-mode combo selector. |
+| `src/signaturepartutils.cpp` | Signature dialog UI — adds the **Signature Style** combo box with the 3 mode options. |
 | `build_okularpart.sh` | Clones the Okular source tree into `/tmp/okular-src`, injects our modified files, builds `okularpart.so`, copies to `bin/`. |
 
 ### Why Two Build Steps?
 
-- **`okularGenerator_poppler.so`** is built from our own `CMakeLists.txt` directly — it only patches the PDF generator.
-- **`okularpart.so`** is the Okular GUI viewer itself. It cannot be built standalone; it requires the entire Okular source tree with our patched files injected into it. The `build_okularpart.sh` script handles this automatically.
+- **`okularGenerator_poppler.so`** is built from our own `CMakeLists.txt` — it patches the PDF generator and rendering engine.
+- **`okularpart.so`** is the Okular GUI viewer itself. It cannot be built standalone; it requires the full Okular source tree with our patched files injected. The `build_okularpart.sh` script handles this automatically.
 
 ### Key Design Decision: `annots.cpp` is Untouched
 
-The architecture places all mode-branching logic in `generator_pdf.cpp` and `imagescaling.cpp`. `annots.cpp` is deliberately kept identical to upstream Okular. This means:
+All mode-branching logic lives in `generator_pdf.cpp` and `imagescaling.cpp`. `annots.cpp` is kept identical to upstream Okular. This means:
 - Mode 3 (Standard) literally runs the stock code path — no approximation.
-- Future Okular upstream merges into `annots.cpp` will not conflict with our changes.
+- Future Okular upstream merges into `annots.cpp` will not conflict.
 
 ### Poppler 26.07+ Compatibility Notes
 
-Poppler 26.07 (`libpoppler.so.162`) introduced stricter null pointer checks inside `AnnotWidget::generateFieldAppearance()`. The key constraints are:
-- `fontColor` **must not** be an invalid `QColor()` — use `Qt::black` even when text is a space `" "`.
-- `fontSize` **must not** be `0` — use a fallback of `10.0`.
-- Background/border colors **can** be `QColor()` (invalid) to signal "no color" to Poppler's PDF serializer.
+Poppler 26.07 (`libpoppler.so.162`) introduced stricter null pointer checks inside `AnnotWidget::generateFieldAppearance()`. Key constraints for contributors:
+- `fontColor` **must not** be an invalid `QColor()` — always use a valid color (e.g. `Qt::black`) even when rendering a space character.
+- `fontSize` **must not** be `0` — use a fallback minimum of `10.0`.
+- Background/border colors **can** safely be `QColor()` (invalid/null) to tell Poppler's PDF serializer to omit those color entries.
 
 ---
 
