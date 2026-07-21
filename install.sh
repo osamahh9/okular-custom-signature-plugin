@@ -9,7 +9,12 @@ BIN_DIR="$SCRIPT_DIR/bin"
 PART_DEST="/usr/lib/qt6/plugins/kf6/parts/okularpart.so"
 GEN_DEST="/usr/lib/qt6/plugins/okular_generators/okularGenerator_poppler.so"
 
-LOCAL_GEN_DIR="$HOME/.local/lib/qt6/plugins/okular_generators"
+REAL_HOME="${HOME}"
+if [ -n "$SUDO_USER" ]; then
+    REAL_HOME=$(eval echo "~$SUDO_USER")
+fi
+
+LOCAL_GEN_DIR="$REAL_HOME/.local/lib/qt6/plugins/okular_generators"
 LOCAL_GEN_DEST="$LOCAL_GEN_DIR/okularGenerator_poppler.so"
 
 # Backup original system files if backups don't exist

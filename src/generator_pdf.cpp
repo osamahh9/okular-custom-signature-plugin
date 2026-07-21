@@ -1510,18 +1510,38 @@ void PDFGenerator::okularToPoppler(const Okular::NewSignatureData &oData, Popple
         pData->setPage(oData.page());
         pData->setSignatureText(QStringLiteral(" "));
         pData->setSignatureLeftText(QStringLiteral(" "));
-        pData->setFontSize(oData.fontSize());
-        pData->setLeftFontSize(oData.leftFontSize());
+        double fontSz = oData.fontSize() > 0 ? oData.fontSize() : 10.0;
+        double leftFontSz = oData.leftFontSize() > 0 ? oData.leftFontSize() : 10.0;
+        pData->setFontSize(fontSz);
+        pData->setLeftFontSize(leftFontSz);
         const Okular::NormalizedRect bRect = oData.boundingRectangle();
         pData->setBoundingRectangle({bRect.left, bRect.top, bRect.width(), bRect.height()});
-        pData->setFontColor(QColor(0, 0, 0, 0));
-        pData->setBorderColor(QColor(0, 0, 0, 0));
-        pData->setBackgroundColor(QColor(0, 0, 0, 0));
+        pData->setFontColor(Qt::black);
+        pData->setBorderColor(QColor());
+        pData->setBackgroundColor(QColor());
         pData->setBorderWidth(0);
         pData->setReason(oData.reason());
         pData->setLocation(oData.location());
         pData->setDocumentOwnerPassword(oData.documentPassword().toLatin1());
         pData->setDocumentUserPassword(oData.documentPassword().toLatin1());
+
+        if (!oData.backgroundImagePath().isEmpty()) {
+            QImageReader reader(oData.backgroundImagePath());
+            QSize imageSize = reader.size();
+            double width = imageSize.width() > 0 ? imageSize.width() : 800;
+            double height = imageSize.height() > 0 ? imageSize.height() : 600;
+
+            auto input = reader.read();
+            if (!input.isNull()) {
+                auto scaled = imagescaling::scaleAndFitCanvas(input, QSize(width, height));
+                QTemporaryFile timg(QDir::tempPath() + QLatin1String("/okular_sig_XXXXXX.png"));
+                timg.setAutoRemove(false);
+                if (timg.open()) {
+                    scaled.save(timg.fileName(), "png");
+                    pData->setImagePath(timg.fileName());
+                }
+            }
+        }
     }
 }
 
@@ -2246,7 +2266,7 @@ std::pair<Okular::SigningResult, QString> PDFGenerator::sign(const Okular::NewSi
                 if (modeStr == QStringLiteral("standard")) {
                     pData.setBackgroundColor(Qt::white);
                 } else {
-                    pData.setBackgroundColor(QColor(0, 0, 0, 0));
+                    pData.setBackgroundColor(QColor());
                 }
             }
         }
