@@ -533,7 +533,9 @@ static bool isValidImageSize(QSize size)
     return size.width() > 5 && size.height() > 5;
 }
 
-static void resizeImage(const SignatureImageHelper *helper, QSize size)
+#include <QSettings>
+
+static void resizeImage(const SignatureImageHelper *helper, QSize size, const QString &signerName = QString(), const QString &dateTimeStr = QString(), bool drawTextBelow = false)
 {
     QImageReader reader(helper->imagePath);
 
@@ -543,7 +545,7 @@ static void resizeImage(const SignatureImageHelper *helper, QSize size)
     }
     auto input = reader.read();
     if (!input.isNull()) {
-        auto scaled = imagescaling::scaleAndFitCanvas(input, size);
+        auto scaled = imagescaling::scaleAndFitCanvas(input, size, signerName, dateTimeStr, drawTextBelow);
         scaled.save(helper->imageFile->fileName(), "png");
     }
 }
@@ -558,23 +560,54 @@ static std::unique_ptr<Poppler::Annotation> createPopplerAnnotationFromOkularAnn
         return {};
     }
 
-    pSignatureAnnotation->setBorderColor(QColor(0, 0, 0));
-    pSignatureAnnotation->setFontColor(QColor(0, 0, 0));
+    const QString configPath = QDir::homePath() + QStringLiteral("/.config/okular-custom-signature.conf");
+    QSettings customSettings(configPath, QSettings::IniFormat);
+    const QString mode = customSettings.value(QStringLiteral("Signature/Mode"), QStringLiteral("image_only")).toString().toLower();
 
-    setSharedAnnotationPropertiesToPopplerAnnotation(oSignatureAnnotation, pSignatureAnnotation.get());
-    pSignatureAnnotation->setLeftText(oSignatureAnnotation->leftText());
-    pSignatureAnnotation->setText(oSignatureAnnotation->text());
-    pSignatureAnnotation->setFieldPartialName(oSignatureAnnotation->fieldPartialName());
-    pSignatureAnnotation->setFontSize(oSignatureAnnotation->fontSize());
-    pSignatureAnnotation->setLeftFontSize(oSignatureAnnotation->leftFontSize());
+    if (mode == QStringLiteral("standard")) {
+        pSignatureAnnotation->setBorderColor(QColor(0, 0, 0));
+        pSignatureAnnotation->setFontColor(QColor(0, 0, 0));
+        pSignatureAnnotation->setBackgroundColor(Qt::white);
 
-    if (!oSignatureAnnotation->imagePath().isEmpty()) {
-        QSize imageSize = calculateImagePixelSize(oSignatureAnnotation->page(), oSignatureAnnotation->boundingRectangle(), pdfdoc);
-        if (isValidImageSize(imageSize)) {
-            resizeImage(helper.get(), imageSize);
-            pSignatureAnnotation->setImagePath(helper->imageFile->fileName());
+        setSharedAnnotationPropertiesToPopplerAnnotation(oSignatureAnnotation, pSignatureAnnotation.get());
+        pSignatureAnnotation->setLeftText(oSignatureAnnotation->leftText());
+        pSignatureAnnotation->setText(oSignatureAnnotation->text());
+        pSignatureAnnotation->setFieldPartialName(oSignatureAnnotation->fieldPartialName());
+        pSignatureAnnotation->setFontSize(oSignatureAnnotation->fontSize());
+        pSignatureAnnotation->setLeftFontSize(oSignatureAnnotation->leftFontSize());
+
+        if (!oSignatureAnnotation->imagePath().isEmpty()) {
+            QSize imageSize = calculateImagePixelSize(oSignatureAnnotation->page(), oSignatureAnnotation->boundingRectangle(), pdfdoc);
+            if (isValidImageSize(imageSize)) {
+                resizeImage(helper.get(), imageSize);
+                pSignatureAnnotation->setImagePath(helper->imageFile->fileName());
+            }
+            oSignatureAnnotation->setNativeData(helper);
         }
-        oSignatureAnnotation->setNativeData(helper);
+    } else {
+        pSignatureAnnotation->setBorderColor(QColor());
+        pSignatureAnnotation->setFontColor(QColor());
+        pSignatureAnnotation->setBackgroundColor(QColor());
+        pSignatureAnnotation->setBorderWidth(0);
+
+        setSharedAnnotationPropertiesToPopplerAnnotation(oSignatureAnnotation, pSignatureAnnotation.get());
+        pSignatureAnnotation->setLeftText(QString());
+        pSignatureAnnotation->setText(QStringLiteral(" "));
+        pSignatureAnnotation->setFieldPartialName(oSignatureAnnotation->fieldPartialName());
+        pSignatureAnnotation->setFontSize(0.001);
+        pSignatureAnnotation->setLeftFontSize(0.001);
+
+        if (!oSignatureAnnotation->imagePath().isEmpty()) {
+            QSize imageSize = calculateImagePixelSize(oSignatureAnnotation->page(), oSignatureAnnotation->boundingRectangle(), pdfdoc);
+            if (isValidImageSize(imageSize)) {
+                const QString datetime = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss t"));
+                const QString signerName = oSignatureAnnotation->leftText().isEmpty() ? QStringLiteral("OSAMA SULAIMAN DAWOOD MOHAMMED") : oSignatureAnnotation->leftText();
+                bool drawTextBelow = (mode == QStringLiteral("image_and_text"));
+                resizeImage(helper.get(), imageSize, signerName, datetime, drawTextBelow);
+                pSignatureAnnotation->setImagePath(helper->imageFile->fileName());
+            }
+            oSignatureAnnotation->setNativeData(helper);
+        }
     }
 
     oSignatureAnnotation->setSignFunction([signatureAnnotation = pSignatureAnnotation.get()](const Okular::NewSignatureData &oData, const QString &fileName) -> std::pair<Okular::SigningResult, QString> {

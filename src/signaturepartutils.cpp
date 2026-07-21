@@ -34,6 +34,8 @@
 #include <QPushButton>
 #include <QStandardItemModel>
 #include <QVBoxLayout>
+#include <QSettings>
+#include <QDir>
 
 #include "ui_selectcertificatedialog.h"
 #include <KConfigGroup>
@@ -248,6 +250,19 @@ std::optional<SigningInformation> getCertificateAndPasswordForSigning(PageView *
         config->group(ConfigGroup()).writeEntry(ConfigLastKeyNick(), cert.nickName());
         config->group(ConfigGroup()).writeEntry(ConfigLastReason(), dialog.ui->reasonInput->text());
         config->group(ConfigGroup()).writeEntry(ConfigLastLocation(), dialog.ui->locationInput->text());
+
+        const QString configPath = QDir::homePath() + QStringLiteral("/.config/okular-custom-signature.conf");
+        QSettings customSettings(configPath, QSettings::IniFormat);
+        int comboIdx = dialog.ui->signatureTypeCombo->currentIndex();
+        if (comboIdx == 0) {
+            customSettings.setValue(QStringLiteral("Signature/Mode"), QStringLiteral("image_only"));
+        } else if (comboIdx == 1) {
+            customSettings.setValue(QStringLiteral("Signature/Mode"), QStringLiteral("image_and_text"));
+        } else {
+            customSettings.setValue(QStringLiteral("Signature/Mode"), QStringLiteral("standard"));
+        }
+        customSettings.sync();
+
         return SigningInformation {std::make_unique<Okular::CertificateInfo>(std::move(cert)), password, documentPassword, dialog.ui->reasonInput->text(), dialog.ui->locationInput->text(), backGroundImage};
     }
     return std::nullopt;
@@ -331,6 +346,17 @@ SelectCertificateDialog::SelectCertificateDialog(QWidget *parent)
     , ui {std::make_unique<Ui_SelectCertificateDialog>()}
 {
     ui->setupUi(this);
+
+    const QString configPath = QDir::homePath() + QStringLiteral("/.config/okular-custom-signature.conf");
+    QSettings customSettings(configPath, QSettings::IniFormat);
+    const QString mode = customSettings.value(QStringLiteral("Signature/Mode"), QStringLiteral("image_only")).toString().toLower();
+    if (mode == QStringLiteral("image_only")) {
+        ui->signatureTypeCombo->setCurrentIndex(0);
+    } else if (mode == QStringLiteral("image_and_text")) {
+        ui->signatureTypeCombo->setCurrentIndex(1);
+    } else {
+        ui->signatureTypeCombo->setCurrentIndex(2);
+    }
 }
 SelectCertificateDialog::~SelectCertificateDialog() = default;
 }

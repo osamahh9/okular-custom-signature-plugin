@@ -145,6 +145,32 @@
      <item row="3" column="1">
       <widget class="QListView" name="recentBackgrounds"/>
      </item>
+     <item row="4" column="0">
+      <widget class="QLabel" name="signatureTypeLabel">
+       <property name="text">
+        <string>Signature Style:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="1">
+      <widget class="QComboBox" name="signatureTypeCombo">
+       <item>
+        <property name="text">
+         <string>Clean Handwritten Image (Transparent Background)</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Handwritten Image + Text Overlay (Text Below Image)</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Standard Okular Behavior (Factory Default)</string>
+        </property>
+       </item>
+      </widget>
+     </item>
     </layout>
    </item>
    <item>

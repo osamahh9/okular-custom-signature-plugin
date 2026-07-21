@@ -13,7 +13,7 @@
 class imagescaling
 {
 public:
-    static QImage scaleAndFitCanvas(const QImage &input, QSize expectedSize, const QString &signerName = QString(), const QString &dateTimeStr = QString(), bool drawTextBelow = false);
+    static QImage scaleAndFitCanvas(const QImage &input, QSize expectedSize);
 };
 
 #endif // OKULAR_IMAGESCALING_H
