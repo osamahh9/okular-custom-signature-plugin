@@ -32,7 +32,6 @@
 #include <QTextStream>
 #include <QTimeZone>
 #include <QTimer>
-#include <QSettings>
 #include <QXmlStreamReader>
 
 #include <KAboutData>
@@ -1485,50 +1484,14 @@ void PDFGenerator::okularToPoppler(const Okular::NewSignatureData &oData, Popple
     pData->setCertNickname(oData.certNickname());
     pData->setPassword(oData.password());
     pData->setPage(oData.page());
-
-    // Load custom signature settings from ~/.config/okular-custom-signature.conf
-    const QString configPath = QDir::homePath() + QStringLiteral("/.config/okular-custom-signature.conf");
-    QSettings customSettings(configPath, QSettings::IniFormat);
-
-    const QString mode = customSettings.value(QStringLiteral("Signature/Mode"), QStringLiteral("image_only")).toString().toLower();
-    const QString colorHex = customSettings.value(QStringLiteral("Signature/FontColor"), QStringLiteral("#000000")).toString();
-    const int customFontSize = customSettings.value(QStringLiteral("Signature/FontSize"), 9).toInt();
-    const QString dateFormat = customSettings.value(QStringLiteral("Signature/DateFormat"), QStringLiteral("yyyy-MM-dd hh:mm:ss")).toString();
-    const QString customTextTemplate = customSettings.value(QStringLiteral("Signature/CustomText"), QString()).toString();
-
-    const QString datetime = QDateTime::currentDateTime().toString(dateFormat);
-    const QString name = oData.certSubjectCommonName();
-    const bool hasImage = (!oData.backgroundImagePath().isEmpty() && QFile::exists(oData.backgroundImagePath()));
-
-    if (hasImage && mode == QStringLiteral("image_only")) {
-        // IMAGE ONLY MODE: Clear text overlay completely so only handwritten image appears
-        pData->setSignatureText(QStringLiteral(" "));
-        pData->setSignatureLeftText(QString());
-        pData->setFontSize(0.001);
-        pData->setLeftFontSize(0.001);
-    } else {
-        QString sigText;
-        if (!customTextTemplate.isEmpty()) {
-            sigText = customTextTemplate;
-            sigText.replace(QStringLiteral("%NAME%"), name);
-            sigText.replace(QStringLiteral("%DATE%"), datetime);
-            sigText.replace(QStringLiteral("%REASON%"), oData.reason());
-            sigText.replace(QStringLiteral("%LOCATION%"), oData.location());
-        } else {
-            sigText = i18n("Signed by: %1\n\nDate: %2", name, datetime);
-        }
-
-        pData->setSignatureText(sigText);
-        pData->setSignatureLeftText(name);
-        pData->setFontSize(customFontSize > 0 ? customFontSize : oData.fontSize());
-        pData->setLeftFontSize(oData.leftFontSize());
-
-        QColor fontColor(colorHex);
-        pData->setFontColor(fontColor.isValid() ? fontColor : Qt::black);
-    }
-
+    const QString datetime = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss t"));
+    pData->setSignatureText(i18n("Signed by: %1\n\nDate: %2", oData.certSubjectCommonName(), datetime));
+    pData->setSignatureLeftText(oData.certSubjectCommonName());
+    pData->setFontSize(oData.fontSize());
+    pData->setLeftFontSize(oData.leftFontSize());
     const Okular::NormalizedRect bRect = oData.boundingRectangle();
     pData->setBoundingRectangle({bRect.left, bRect.top, bRect.width(), bRect.height()});
+    pData->setFontColor(Qt::black);
     pData->setBorderColor(Qt::black);
     pData->setReason(oData.reason());
     pData->setLocation(oData.location());
@@ -2251,18 +2214,6 @@ std::pair<Okular::SigningResult, QString> PDFGenerator::sign(const Okular::NewSi
             if (success) {
                 pData.setImagePath(timg->fileName());
                 pData.setBackgroundColor(Qt::white);
-
-                // Check custom signature mode
-                const QString configPath = QDir::homePath() + QStringLiteral("/.config/okular-custom-signature.conf");
-                QSettings customSettings(configPath, QSettings::IniFormat);
-                const QString mode = customSettings.value(QStringLiteral("Signature/Mode"), QStringLiteral("image_only")).toString().toLower();
-
-                if (mode == QStringLiteral("image_only")) {
-                    pData.setSignatureText(QStringLiteral(" "));
-                    pData.setSignatureLeftText(QString());
-                    pData.setFontSize(0.001);
-                    pData.setLeftFontSize(0.001);
-                }
             }
         }
     }

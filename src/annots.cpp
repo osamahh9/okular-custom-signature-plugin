@@ -17,7 +17,6 @@
 #include <QLoggingCategory>
 #include <QTemporaryFile>
 #include <QVariant>
-#include <QSettings>
 
 #include <core/annotations.h>
 #include <core/area.h>
@@ -581,21 +580,6 @@ static std::unique_ptr<Poppler::Annotation> createPopplerAnnotationFromOkularAnn
     oSignatureAnnotation->setSignFunction([signatureAnnotation = pSignatureAnnotation.get()](const Okular::NewSignatureData &oData, const QString &fileName) -> std::pair<Okular::SigningResult, QString> {
         Poppler::PDFConverter::NewSignatureData pData;
         PDFGenerator::okularToPoppler(oData, &pData);
-
-        const QString configPath = QDir::homePath() + QStringLiteral("/.config/okular-custom-signature.conf");
-        QSettings customSettings(configPath, QSettings::IniFormat);
-        const QString mode = customSettings.value(QStringLiteral("Signature/Mode"), QStringLiteral("image_only")).toString().toLower();
-
-        if (signatureAnnotation && !signatureAnnotation->imagePath().isEmpty()) {
-            pData.setImagePath(signatureAnnotation->imagePath());
-        }
-
-        if (mode == QStringLiteral("image_only")) {
-            pData.setSignatureText(QStringLiteral(" "));
-            pData.setSignatureLeftText(QString());
-            pData.setFontSize(0.001);
-            pData.setLeftFontSize(0.001);
-        }
         // save to tmp file - poppler doesn't like overwriting in-place
         QTemporaryFile tf(QFileInfo(fileName).absolutePath() + QLatin1String("/okular_XXXXXX.pdf"));
         tf.setAutoRemove(false);
