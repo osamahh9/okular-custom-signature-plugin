@@ -258,7 +258,7 @@ std::optional<SigningInformation> getCertificateAndPasswordForSigning(PageView *
         } else {
             customGroup.writeEntry(QStringLiteral("Mode"), QStringLiteral("standard"));
         }
-        customGroup.writeEntry(QStringLiteral("SignerName"), cert.subjectInfo(Okular::CertificateInfo::CommonNameOrEmail, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable));
+        customGroup.writeEntry(QStringLiteral("SignerName"), cert.subjectInfo(Okular::CertificateInfo::CommonName, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable));
         customGroup.sync();
 
         return SigningInformation {std::make_unique<Okular::CertificateInfo>(std::move(cert)), password, documentPassword, dialog.ui->reasonInput->text(), dialog.ui->locationInput->text(), backGroundImage};
@@ -304,7 +304,7 @@ void signUnsignedSignature(const Okular::FormFieldSignature *form, PageView *pag
 
     Okular::NewSignatureData data;
     data.setCertNickname(signingInfo->certificate->nickName());
-    data.setCertSubjectCommonName(signingInfo->certificate->subjectInfo(Okular::CertificateInfo::CommonNameOrEmail, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable));
+    data.setCertSubjectCommonName(signingInfo->certificate->subjectInfo(Okular::CertificateInfo::CommonName, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable));
     data.setPassword(signingInfo->certificatePassword);
     data.setDocumentPassword(signingInfo->documentPassword);
     data.setReason(signingInfo->reason);

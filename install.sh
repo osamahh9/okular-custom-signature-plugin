@@ -35,10 +35,10 @@ sudo cp "$BIN_DIR/okularpart.so" "$PART_DEST"
 echo "Installing patched okularGenerator_poppler.so to $GEN_DEST..."
 sudo cp "$BIN_DIR/okularGenerator_poppler.so" "$GEN_DEST"
 
-# Update local user path if it exists
-if [ -d "$LOCAL_GEN_DIR" ]; then
-    echo "Updating local user plugin at $LOCAL_GEN_DEST..."
-    cp "$BIN_DIR/okularGenerator_poppler.so" "$LOCAL_GEN_DEST"
+# Clean up any stale local user plugin copies that cause plugin path collisions
+if [ -f "$LOCAL_GEN_DEST" ]; then
+    echo "Removing stale local user plugin override at $LOCAL_GEN_DEST..."
+    rm -f "$LOCAL_GEN_DEST"
 fi
 
 # Create default config if not exists

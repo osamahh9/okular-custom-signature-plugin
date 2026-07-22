@@ -18,5 +18,12 @@ if [ -f "$GEN_DEST.orig" ]; then
     echo "Restored original okularGenerator_poppler.so."
 fi
 
+# Remove any stale local user override plugin
+LOCAL_GEN_DEST="$HOME/.local/lib/qt6/plugins/okular_generators/okularGenerator_poppler.so"
+if [ -f "$LOCAL_GEN_DEST" ]; then
+    rm -f "$LOCAL_GEN_DEST"
+    echo "Removed local user plugin override."
+fi
+
 echo "=== Uninstall Complete! ==="
 echo "Okular has been restored to factory default behavior."

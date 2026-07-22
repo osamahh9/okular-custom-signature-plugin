@@ -416,7 +416,7 @@ public:
         }
 
         if (mode == QStringLiteral("standard")) {
-            const QString nameToShow = m_signingInformation->certificate->subjectInfo(Okular::CertificateInfo::CommonNameOrEmail, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable);
+            const QString nameToShow = m_signingInformation->certificate->subjectInfo(Okular::CertificateInfo::CommonName, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable);
             const QString datetime = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss t"));
             const QString signatureText = i18n("Signed by: %1\n\nDate: %2", nameToShow, datetime);
 
@@ -536,7 +536,7 @@ public:
     {
         Okular::NewSignatureData data;
         data.setCertNickname(m_signingInformation->certificate->nickName());
-        data.setCertSubjectCommonName(m_signingInformation->certificate->subjectInfo(Okular::CertificateInfo::CommonNameOrEmail, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable));
+        data.setCertSubjectCommonName(m_signingInformation->certificate->subjectInfo(Okular::CertificateInfo::CommonName, Okular::CertificateInfo::EmptyString::TranslatedNotAvailable));
         data.setPassword(m_signingInformation->certificatePassword);
         data.setDocumentPassword(m_signingInformation->documentPassword);
         data.setPage(m_page->number());
